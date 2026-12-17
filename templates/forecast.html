@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Прогноз времени запроса — средство мониторинга метрик</title>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; margin: 24px; color: #172b40; background: #f7fafc; }
+    h1 { font-size: 20px; }
+    form { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
+    label { display: flex; flex-direction: column; font-size: 13px; gap: 4px; }
+    select, input, button { padding: 6px 8px; font-size: 14px; border: 1px solid #b8c7d8; border-radius: 4px; }
+    button { background: #2f7bd7; color: #fff; cursor: pointer; }
+    output { display: block; margin: 16px 0; font-size: 18px; font-weight: 600; }
+    .above { color: #c0392b; }
+    .ok { color: #1e8449; }
+    canvas { background: #fff; border: 1px solid #d9e2ec; }
+  </style>
+</head>
+<body>
+  <h1>Цифровой двойник: прогноз времени выполнения запроса</h1>
+  <form id="f">
+    <label>Цель опроса
+      <select id="target">
+        {% for t in targets %}
+        <option value="{{ t.id }}">{{ t.id }}: {{ t.name }} ({{ t.url }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Метрика <input id="metric" value="cpu_load"></label>
+    <label>Окно, минут
+      <input id="minutes" type="number" value="60" min="5" max="1440">
+    </label>
+    <button id="go" type="button">Спрогнозировать</button>
+  </form>
+  <output id="result" hidden></output>
+  <canvas id="chart" width="560" height="240"></canvas>
+
+  <script>
+    const api = (path, body) => fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }).then(r => r.ok ? r.json() : Promise.reject(r.status));
+
+    const label = document.getElementById("result");
+    const chart = document.getElementById("chart");
+    const ctx = chart.getContext("2d");
+
+    document.getElementById("go").onclick = async () => {
+      const body = {
+        target_id: Number(document.getElementById("target").value),
+        metric: document.getElementById("metric").value,
+        minutes: Number(document.getElementById("minutes").value),
+      };
+      try {
+        const data = await api("/predict/latency", body);
+        label.hidden = false;
+        label.className = data.over_threshold ? "above" : "ok";
+        label.textContent = data.predicted_latency_ms + " мс — " +
+          (data.over_threshold ? "выше порога" : "в пределах нормы") +
+          " (порог " + data.threshold_ms + " мс)";
+        drawForecast(data);
+      } catch (code) {
+        label.hidden = false;
+        label.className = "above";
+        label.textContent = code === 404 ? "Цель не найдена" :
+          (code === 503 ? "Модель не загружена" : "Ошибка " + code);
+      }
+    };
+
+    const makeRequest = (minutes) => ({
+      target_id: Number(document.getElementById("target").value),
+      metric: document.getElementById("metric").value,
+      minutes,
+    });
+
+    function drawForecast(data) {
+      ctx.clearRect(0, 0, chart.width, chart.height);
+      const windows = [15, 60, 180, 720];
+      const values = [];
+      Promise.all(windows.map(m =>
+        api("/predict/latency", makeRequest(m)).catch(() => null)
+      )).then(responses => {
+        windows.forEach((w, i) => values.push(responses[i] ? responses[i].predicted_latency_ms : 0));
+        const max = Math.max(data.threshold_ms * 1.1, ...values);
+        const w = chart.width - 80, h = chart.height - 40, base = h;
+        ctx.fillStyle = "#172b40"; ctx.font = "12px Segoe UI";
+        values.forEach((v, i) => {
+          const x = 60 + (w / windows.length) * i;
+          const bh = (v / max) * h;
+          ctx.fillStyle = "#2f7bd7";
+          ctx.fillRect(x + 10, base - bh, (w / windows.length) - 24, bh);
+          ctx.fillStyle = "#172b40";
+          ctx.fillText(windows[i], x + 16, base + 16);
+          ctx.fillText(String(Math.round(v)), x + 16, base - bh - 6);
+        });
+        const th = (data.threshold_ms / max) * h;
+        ctx.strokeStyle = "#c0392b"; ctx.setLineDash([5, 4]); ctx.beginPath();
+        ctx.moveTo(60, base - th); ctx.lineTo(chart.width - 12, base - th); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#c0392b";
+        ctx.fillText("порог " + data.threshold_ms + " мс", chart.width - 150, base - th - 6);
+      });
+    }
+  </script>
+</body>
+</html>
