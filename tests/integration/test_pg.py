@@ -1,3 +1,4 @@
+import psycopg
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
@@ -9,15 +10,12 @@ from app.db import Base
 @pytest.fixture(scope="session")
 def pg_url():
     with PostgresContainer("postgres:16-alpine") as pg:
-        url = pg.get_connection_url()
-        if url.startswith("postgresql://"):
-            url = url.replace("postgresql://", "postgresql+psycopg://", 1)
-        yield url
+        yield pg.get_connection_url()
 
 
 @pytest.fixture()
 def engine(pg_url):
-    e = create_engine(pg_url, future=True)
+    e = create_engine(pg_url, future=True, module=psycopg)
     Base.metadata.drop_all(e)
     Base.metadata.create_all(e)
     yield e
