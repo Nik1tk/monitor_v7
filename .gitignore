@@ -1,0 +1,17 @@
+# Окружение и кэши
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+
+# Локальные БД и секреты
+*.db
+*.sqlite
+.env
+
+# IDE
+.idea/
+.vscode/
