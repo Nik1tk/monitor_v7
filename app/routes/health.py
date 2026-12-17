@@ -1,5 +1,7 @@
 """Маршрут /health: 200 при доступной БД, 503 при отказе, время работы, модель."""
+
 from time import perf_counter
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import text
@@ -14,11 +16,11 @@ STARTED = perf_counter()
 
 
 @router.get("/health")
-def health(session: Session = Depends(get_session)):
+def health(session: Annotated[Session, Depends(get_session)]):
     try:
         session.execute(text("SELECT 1"))
     except OperationalError:
-        raise HTTPException(status_code=503, detail="db unavailable")
+        raise HTTPException(status_code=503, detail="db unavailable") from None
     return {
         "status": "ok",
         "db": "up",

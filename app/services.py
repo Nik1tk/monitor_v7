@@ -1,4 +1,5 @@
 """Бизнес-логика: опрос целей, приём измерений, оценка правил, доставка уведомлений."""
+
 import re
 from datetime import datetime, timedelta
 
@@ -8,7 +9,9 @@ from app import metrics
 from app.models import AlertRule, Channel, Notification, Sample
 from app.repositories import QueryRepository, RuleRepository, SeriesRepository, TargetRepository
 
-_LINE_RE = re.compile(r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?P<labels>\{[^}]*\})?\s+(?P<value>-?[0-9.]+([eE][-+]?[0-9]+)?)\s*$")
+_LINE_RE = re.compile(
+    r"^(?P<name>[a-zA-Z_:][a-zA-Z0-9_:]*)(?P<labels>\{[^}]*\})?\s+(?P<value>-?[0-9.]+([eE][-+]?[0-9]+)?)\s*$"
+)
 
 
 class MonitorService:
@@ -53,7 +56,6 @@ class AlertService:
 
     def evaluate_all(self) -> int:
         fired = 0
-        from app.models import AlertRule
 
         for rule in self.session.query(AlertRule).all():
             try:
@@ -86,7 +88,9 @@ class AlertService:
             channel = Channel(kind="email", address="demo@stankin.ru", retry_limit=3)
             self.session.add(channel)
             self.session.commit()
-        self.session.add(Notification(alert_id=alert_id, channel_id=channel.id, status="sent", attempt=1))
+        self.session.add(
+            Notification(alert_id=alert_id, channel_id=channel.id, status="sent", attempt=1)
+        )
         self.session.commit()
 
 
@@ -108,11 +112,9 @@ class StartupService:
                 url=f"http://node-{i}:9100/metrics",
                 interval=15,
             )
-            series = self.series.get_or_create(target.id, "cpu_load", '{}')
+            series = self.series.get_or_create(target.id, "cpu_load", "{}")
             for k in range(60):
                 ts = now - timedelta(minutes=60 - k)
                 value = 0.1 + (i * 0.05) + (k % 10) * 0.01
-                self.session.add(
-                    Sample(series_id=series.id, ts=ts, value=round(value, 3))
-                )
+                self.session.add(Sample(series_id=series.id, ts=ts, value=round(value, 3)))
             self.session.commit()

@@ -1,5 +1,7 @@
 """Маршрут прогноза времени запроса (ЛР№5): POST /predict/latency."""
+
 from datetime import datetime, timedelta
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -39,7 +41,7 @@ def _features(session: Session, req: LatencyRequest):
 
 
 @router.post("/latency")
-def predict_latency(req: LatencyRequest, session: Session = Depends(get_session)):
+def predict_latency(req: LatencyRequest, session: Annotated[Session, Depends(get_session)]):
     if not is_ready():
         raise HTTPException(status_code=503, detail="model is not loaded")
     target, features = _features(session, req)
@@ -48,7 +50,7 @@ def predict_latency(req: LatencyRequest, session: Session = Depends(get_session)
     return {
         "target_id": target.id,
         "metric": req.metric,
-        "features": dict(zip(bundle["features"], features)),
+        "features": dict(zip(bundle["features"], features, strict=False)),
         "predicted_latency_ms": round(max(value, 0.0), 2),
         "over_threshold": value > THRESHOLD_MS,
         "threshold_ms": THRESHOLD_MS,

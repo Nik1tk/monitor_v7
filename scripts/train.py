@@ -1,5 +1,5 @@
-# -*- coding: utf-8 -*-
 """Обучение линейной регрессии с разделением 80/20 и сохранение joblib-артефакта."""
+
 from pathlib import Path
 
 import joblib
@@ -12,18 +12,16 @@ FEATURES = ["series", "points", "window_minutes", "step_seconds"]
 
 data = pd.read_csv("data/latency.csv")
 X, y = data[FEATURES], data["latency_ms"]
-X_train, X_test, y_train, y_test = train_test_split(
-    X, y, test_size=0.2, random_state=7
-)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=7)
 
 model = LinearRegression().fit(X_train, y_train)
 pred = model.predict(X_test)
 
-print("R2:   %.3f" % r2_score(y_test, pred))
-print("MAE:  %.2f мс" % mean_absolute_error(y_test, pred))
-print("RMSE: %.2f мс" % mean_squared_error(y_test, pred) ** 0.5)
-print("CV R2: %.3f" % cross_val_score(model, X, y, cv=5).mean())
-print("Коэффициенты:", dict(zip(FEATURES, model.coef_.round(4))))
+print(f"R2:   {r2_score(y_test, pred):.3f}")
+print(f"MAE:  {mean_absolute_error(y_test, pred):.2f} мс")
+print(f"RMSE: {mean_squared_error(y_test, pred) ** 0.5:.2f} мс")
+print(f"CV R2: {cross_val_score(model, X, y, cv=5).mean():.3f}")
+print("Коэффициенты:", dict(zip(FEATURES, model.coef_.round(4), strict=False)))
 
 out = Path("models")
 out.mkdir(exist_ok=True)

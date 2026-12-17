@@ -1,4 +1,5 @@
 """Точка входа FastAPI: сборка приложения, маршруты, метрики, модель, стартовые данные."""
+
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -11,11 +12,13 @@ from app.routes import (
     dashboards,
     forecast,
     health,
-    metrics as metrics_router,
     predict,
     query,
     rules,
     targets,
+)
+from app.routes import (
+    metrics as metrics_router,
 )
 
 

@@ -59,10 +59,7 @@ def test_delete_cascades(engine):
             )
         ).scalar_one()
         c.execute(
-            text(
-                "INSERT INTO series (target_id, metric, labels) "
-                "VALUES (:tid, 'cpu_load', '')"
-            ),
+            text("INSERT INTO series (target_id, metric, labels) " "VALUES (:tid, 'cpu_load', '')"),
             {"tid": tid},
         )
         c.execute(text("DELETE FROM targets WHERE id = :tid"), {"tid": tid})

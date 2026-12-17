@@ -1,10 +1,5 @@
-import pytest
-
-
 def _target(client, name="node-1", url="http://node-1:9100", interval=15):
-    r = client.post(
-        "/targets", json={"name": name, "url": url, "interval": interval}
-    )
+    r = client.post("/targets", json={"name": name, "url": url, "interval": interval})
     assert r.status_code == 201
     return r.json()["id"]
 
@@ -44,5 +39,5 @@ def test_get_target_404(client):
 
 def test_delete_target(client):
     tid = _target(client)
-    assert client.delete("/targets/%d" % tid).status_code == 204
-    assert client.get("/targets/%d" % tid).status_code == 404
+    assert client.delete(f"/targets/{tid}").status_code == 204
+    assert client.get(f"/targets/{tid}").status_code == 404

@@ -1,4 +1,5 @@
 """Pydantic-схемы запросов и ответов (валидация 422 единым форматом FastAPI)."""
+
 from pydantic import BaseModel, Field, field_validator
 
 

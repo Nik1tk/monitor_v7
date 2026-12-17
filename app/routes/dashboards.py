@@ -1,4 +1,7 @@
 """Маршрут панелей наблюдения (Т2): POST /dashboards."""
+
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, status
 from sqlalchemy.orm import Session
 
@@ -10,7 +13,7 @@ router = APIRouter(prefix="/dashboards", tags=["dashboards"])
 
 
 @router.post("", response_model=DashboardOut, status_code=status.HTTP_201_CREATED)
-def create_dashboard(payload: DashboardCreate, db: Session = Depends(get_session)):
+def create_dashboard(payload: DashboardCreate, db: Annotated[Session, Depends(get_session)]):
     repo = DashboardRepository(db)
     user = repo.ensure_user()
     dashboard = repo.add(user.id, payload.title, payload.widgets)

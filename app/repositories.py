@@ -1,7 +1,8 @@
 """Репозитории доступа к данным через SQLAlchemy."""
+
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, desc, func, select
+from sqlalchemy import desc, func, select
 from sqlalchemy.orm import Session
 
 from app.models import Alert, AlertRule, Channel, Dashboard, Sample, Series, Target, User, Widget
@@ -19,9 +20,7 @@ class TargetRepository:
         return target
 
     def by_url(self, url: str) -> Target | None:
-        return self.session.execute(
-            select(Target).where(Target.url == url)
-        ).scalar_one_or_none()
+        return self.session.execute(select(Target).where(Target.url == url)).scalar_one_or_none()
 
     def get(self, target_id: int) -> Target | None:
         return self.session.get(Target, target_id)
@@ -131,18 +130,14 @@ class RuleRepository:
     def history(self, rule_id: int) -> list[Alert]:
         return list(
             self.session.execute(
-                select(Alert)
-                .where(Alert.rule_id == rule_id)
-                .order_by(desc(Alert.fired_at))
+                select(Alert).where(Alert.rule_id == rule_id).order_by(desc(Alert.fired_at))
             )
             .scalars()
             .all()
         )
 
     def channel(self, kind: str = "email") -> Channel | None:
-        return self.session.execute(
-            select(Channel).where(Channel.kind == kind)
-        ).scalars().first()
+        return self.session.execute(select(Channel).where(Channel.kind == kind)).scalars().first()
 
 
 class DashboardRepository:
@@ -150,9 +145,7 @@ class DashboardRepository:
         self.session = session
 
     def ensure_user(self, login: str = "demo", role: str = "admin") -> User:
-        user = self.session.execute(
-            select(User).where(User.login == login)
-        ).scalars().first()
+        user = self.session.execute(select(User).where(User.login == login)).scalars().first()
         if user is None:
             user = User(login=login, role=role)
             self.session.add(user)

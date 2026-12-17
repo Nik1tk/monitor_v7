@@ -1,6 +1,8 @@
 """Загрузка joblib-артефакта модели при старте (ЛР№5)."""
-import joblib
+
 from pathlib import Path
+
+import joblib
 
 from app.config import settings
 

@@ -1,4 +1,5 @@
 """Конфигурация приложения через переменные окружения."""
+
 import os
 from functools import lru_cache
 
