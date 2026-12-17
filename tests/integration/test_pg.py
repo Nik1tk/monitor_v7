@@ -9,7 +9,10 @@ from app.db import Base
 @pytest.fixture(scope="session")
 def pg_url():
     with PostgresContainer("postgres:16-alpine") as pg:
-        yield pg.get_connection_url()
+        url = pg.get_connection_url()
+        if url.startswith("postgresql://"):
+            url = url.replace("postgresql://", "postgresql+psycopg://", 1)
+        yield url
 
 
 @pytest.fixture()
