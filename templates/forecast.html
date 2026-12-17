@@ -74,6 +74,8 @@
       minutes,
     });
 
+    window.addEventListener("load", () => document.getElementById("go").click());
+
     function drawForecast(data) {
       ctx.clearRect(0, 0, chart.width, chart.height);
       const windows = [15, 60, 180, 720];

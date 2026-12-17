@@ -28,16 +28,14 @@ def test_create_target_conflict(client):
     assert r.status_code == 409
 
 
-@pytest.mark.parametrize(
-    "payload",
-    [
-        {"name": "node-1", "url": "http://node-1:9100", "interval": 14},
-        {"name": "node-1", "url": "http://node-1:9100", "interval": 86401},
-        {"name": "node-1", "url": "ftp://node-1:9100", "interval": 15},
-    ],
-)
-def test_create_target_validation(client, payload):
-    assert client.post("/targets", json=payload).status_code == 422
+def test_create_target_validation(client):
+    cases = [
+        {"name": "n", "url": "http://n:9100", "interval": 14},
+        {"name": "n", "url": "http://n:9100", "interval": 86401},
+        {"name": "n", "url": "ftp://n:9100", "interval": 15},
+    ]
+    for payload in cases:
+        assert client.post("/targets", json=payload).status_code == 422
 
 
 def test_get_target_404(client):
